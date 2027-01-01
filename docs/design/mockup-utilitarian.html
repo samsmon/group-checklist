@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup B: Utilitarian</title>
+<style>
+  /* Direction B "Utilitarian": a dense worksheet you operate from the keyboard.
+     Monospace throughout, hard 1px rules, no radius, no shadows. Signal orange
+     appears only where something needs attention (unassigned tasks). */
+  :root {
+    --bg: #fbfbf9; --ink: #0b0b0b; --muted: #6d6d68; --rule: #d9d9d3; --hard: #0b0b0b; --flag: #e8480c; --row: #f0f0ec;
+    --mono: "JetBrains Mono", "IBM Plex Mono", "Cascadia Mono", ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font: 13px/1.45 var(--mono); }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  .muted { color: var(--muted); }
+  .top { background: var(--ink); color: var(--bg); display: flex; justify-content: space-between; padding: 8px 16px; position: sticky; top: 0; z-index: 2; }
+  .top b { letter-spacing: 0.04em; }
+  .crumbs { padding: 10px 16px; border-bottom: 1px solid var(--hard); display: flex; gap: 8px; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; min-height: calc(100vh - 80px); }
+  .main { border-right: 1px solid var(--hard); }
+  .title { padding: 18px 16px 14px; border-bottom: 1px solid var(--hard); display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .title h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; text-transform: uppercase; }
+  .gauge { font-size: 15px; letter-spacing: 0.02em; }
+  .gauge .on { color: var(--ink); } .gauge .off { color: var(--rule); }
+  .bar { display: flex; gap: 0; border-bottom: 1px solid var(--hard); }
+  .bar button { padding: 6px 14px; border-right: 1px solid var(--rule); }
+  .bar button:hover { background: var(--ink); color: var(--bg); }
+
+  /* grid table */
+  .g { display: grid; grid-template-columns: 44px 30px minmax(0, 1fr) 150px 170px; }
+  .g > * { padding: 9px 10px; border-bottom: 1px solid var(--rule); }
+  .gh > * { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border-bottom: 1px solid var(--hard); }
+  .sec { grid-column: 1 / -1; background: var(--ink); color: var(--bg); display: flex; justify-content: space-between; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; border-bottom: 0; }
+  .secnote { grid-column: 1 / -1; color: var(--muted); padding-top: 6px; padding-bottom: 6px; }
+  .r { display: contents; }
+  .r:hover > * { background: var(--row); }
+  .r.sel > * { background: var(--row); }
+  .r.sel > .i { box-shadow: inset 3px 0 0 var(--ink); padding-left: 14px; }
+  .i { color: var(--muted); }
+  .box { width: 16px; height: 16px; border: 2px solid var(--ink); display: block; margin-top: 1px; padding: 0; position: relative; }
+  .done .box { background: var(--ink); }
+  .done .box::after { content: ""; position: absolute; left: 3px; top: -1px; width: 4px; height: 8px; border: solid var(--bg); border-width: 0 2px 2px 0; transform: rotate(40deg); }
+  .t { font-weight: 600; }
+  .done .t { color: var(--muted); font-weight: 400; text-decoration: line-through; }
+  .d { color: var(--muted); font-weight: 400; margin-top: 2px; }
+  .flag { color: var(--flag); font-weight: 700; }
+  .none { color: var(--flag); }
+
+  /* feed */
+  .feed { display: flex; flex-direction: column; }
+  .tabs { display: flex; border-bottom: 1px solid var(--hard); }
+  .tabs button { padding: 8px 14px; text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; color: var(--muted); border-right: 1px solid var(--rule); }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+  .m { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+  .m time { color: var(--muted); font-size: 11px; padding-top: 1px; }
+  .m b { display: block; }
+  .compose { margin-top: auto; border-top: 1px solid var(--hard); display: flex; }
+  .compose input { flex: 1; padding: 11px 14px; border: 0; background: transparent; font: inherit; outline: none; color: var(--ink); }
+  .compose input:focus { background: var(--row); }
+  .compose button { padding: 0 14px; border-left: 1px solid var(--hard); text-transform: uppercase; font-size: 11px; letter-spacing: 0.06em; }
+  .compose button:hover { background: var(--ink); color: var(--bg); }
+
+  /* dashboard table */
+  .dt { display: grid; grid-template-columns: minmax(0, 1fr) 190px 130px 90px; }
+  .dt > * { padding: 11px 16px; border-bottom: 1px solid var(--rule); }
+  .dt .h { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border-bottom: 1px solid var(--hard); }
+  .dt .nm { font-size: 15px; font-weight: 600; }
+  .keys { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--hard); padding: 6px 16px; display: flex; gap: 20px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+  kbd { font: inherit; border: 1px solid var(--muted); padding: 0 4px; color: var(--ink); }
+  .switch { position: fixed; right: 14px; bottom: 40px; display: flex; background: var(--ink); color: var(--bg); font-size: 12px; z-index: 3; }
+  .switch button { padding: 6px 12px; }
+  .switch button[aria-pressed="true"] { background: var(--bg); color: var(--ink); outline: 1px solid var(--ink); outline-offset: -1px; }
+  @media (max-width: 960px) { .wrap { grid-template-columns: 1fr; } .main { border-right: 0; } .g { grid-template-columns: 34px 28px minmax(0,1fr) 110px; } .g .when { display: none; } }
+</style>
+</head>
+<body>
+<div class="top"><b>GROUP CHECKLIST</b><span>sam · <a href="#">sign out</a></span></div>
+<div class="crumbs" id="crumbs"></div>
+<div class="wrap"><section class="main" id="main"></section><aside class="feed" id="feed"></aside></div>
+<div class="keys"><span><kbd>j</kbd><kbd>k</kbd> move</span><span><kbd>space</kbd> toggle done</span><span><kbd>n</kbd> new task</span><span><kbd>e</kbd> edit</span><span><kbd>/</kbd> filter</span><span><kbd>g</kbd> <kbd>d</kbd> dashboard</span></div>
+<div class="switch"><button data-v="dash">Dashboard</button><button data-v="project">Project</button></div>
+<script>
+const DATA = {
+  projects: [
+    { name: "Launch checklist", vis: "private", done: 2, total: 8, last: "2 min ago" },
+    { name: "Trip planning", vis: "public", done: 11, total: 14, last: "Yesterday" },
+    { name: "Thesis reading list", vis: "private", done: 0, total: 6, last: "3 days ago" },
+    { name: "Weekly chores", vis: "public", done: 5, total: 5, last: "12 Oct" },
+  ],
+  sections: [
+    { title: "Phase 1 — Setup", cap: "Get the basics in place", tasks: [
+      { t: "Create the repository", d: "Clone it and configure the remote. Add the license file.", pic: ["Rina"], by: "sam", at: "19 Oct 21:25" },
+      { t: "Configure environment variables", pic: ["Dimas"] },
+      { t: "Set up CI", d: "Run the tests on every push.", pic: [] },
+    ]},
+    { title: "Phase 2 — Build", cap: "", tasks: [
+      { t: "Implement the API", d: "Routes for auth, projects, items.", pic: ["Rina", "Dimas"] },
+      { t: "Write tests", pic: ["Rina"], by: "Rina", at: "18 Oct 16:02" },
+      { t: "Review the security headers", pic: ["Dimas"] },
+    ]},
+    { title: "Phase 3 — Launch", cap: "", tasks: [
+      { t: "Deploy to staging", pic: [] },
+      { t: "Announce to the group", pic: ["sam"] },
+    ]},
+  ],
+  chat: [
+    { who: "Rina", at: "21:25", text: "Repo is ready." },
+    { who: "Dimas", at: "21:31", text: "Env vars next, give me an hour." },
+    { who: "sam", at: "21:40", text: "Ok, CI after that." },
+  ],
+};
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const gauge = (d, t, n = 16) => { const on = Math.round(d / t * n); return `<span class="gauge"><span class="on">${"█".repeat(on)}</span><span class="off">${"█".repeat(n - on)}</span></span>`; };
+
+function dashboard() {
+  $("#crumbs").innerHTML = `<b>projects</b><span class="muted">/ 4 total, sorted by activity</span>`;
+  $("#feed").innerHTML = "";
+  $("#main").innerHTML = `<div class="dt"><div class="h">Name</div><div class="h">Progress</div><div class="h">Last activity</div><div class="h">Access</div>` +
+    DATA.projects.map((p) => `<div class="nm">${esc(p.name)}</div><div>${gauge(p.done, p.total, 10)} ${p.done}/${p.total}</div><div class="muted">${p.last}</div><div class="muted">${p.vis}</div>`).join("") + `</div>`;
+}
+function project() {
+  const tasks = DATA.sections.flatMap((s) => s.tasks);
+  const done = tasks.filter((t) => t.by).length;
+  $("#crumbs").innerHTML = `<a href="#">projects</a><span class="muted">/</span><b>launch-checklist</b><span class="muted">· private</span>`;
+  let n = 0;
+  $("#main").innerHTML = `<div class="title"><h1>Launch checklist</h1><div>${gauge(done, tasks.length)} <b>${done}/${tasks.length}</b> <span class="muted">· ${Math.round(done / tasks.length * 100)}%</span></div></div>
+    <div class="bar"><button>Collapse all</button><button>Select</button><button>Export</button><button>Import</button><button>+ Task</button></div>
+    <div class="g"><div class="gh" style="display:contents"><div>#</div><div></div><div>Task</div><div>PIC</div><div class="when">Done by</div></div>` +
+    DATA.sections.map((s) => {
+      const d = s.tasks.filter((t) => t.by).length;
+      return `<div class="sec"><span>${esc(s.title)}</span><span>${d}/${s.tasks.length}</span></div>` + (s.cap ? `<div class="secnote">${esc(s.cap)}</div>` : "") +
+        s.tasks.map((t) => { n++; return `<div class="r ${t.by ? "done" : ""} ${n === 2 ? "sel" : ""}">
+          <div class="i">${String(n).padStart(2, "0")}</div>
+          <div><button class="box" aria-label="${t.by ? "Undo" : "Mark done"}: ${esc(t.t)}"></button></div>
+          <div><div class="t">${esc(t.t)}</div>${t.d ? `<div class="d">${esc(t.d)}</div>` : ""}</div>
+          <div class="${t.pic.length ? "" : "none"}">${t.pic.length ? esc(t.pic.join(", ")) : "<span class='flag'>!</span> unassigned"}</div>
+          <div class="when ${t.by ? "" : "muted"}">${t.by ? esc(t.by) + "<br><span class='muted'>" + t.at + "</span>" : "—"}</div></div>`; }).join("");
+    }).join("") + `</div>`;
+  $("#feed").innerHTML = `<div class="tabs"><button aria-selected="true">Chat</button><button aria-selected="false">Log</button></div>` +
+    DATA.chat.map((m) => `<div class="m"><time>${m.at}</time><div><b>${esc(m.who)}</b>${esc(m.text)}</div></div>`).join("") +
+    `<div class="compose"><input placeholder="message" aria-label="Message"><button>Send</button></div>`;
+}
+const views = { dash: dashboard, project };
+function show(v) { views[v](); document.querySelectorAll(".switch button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v)); }
+document.querySelectorAll(".switch button").forEach((b) => b.onclick = () => show(b.dataset.v));
+show(location.hash === "#dash" ? "dash" : "project");
+</script>
+</body>
+</html>
